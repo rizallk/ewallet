@@ -8,6 +8,7 @@ import {
   refreshSession,
 } from '@/features/auth/services/authService';
 import { setApiAccessToken, setApiRefreshHandler } from '@/lib/apiClient';
+import * as Sentry from '@sentry/react';
 
 const EMPTY_SESSION = {
   user: null,
@@ -42,6 +43,18 @@ export function AuthProvider({ children }) {
     setApiAccessToken(null);
     setAuth({ status: 'anonymous', ...EMPTY_SESSION });
   }, []);
+
+  // Sinkronkan identitas user ke Sentry setiap kali status/user berubah
+  useEffect(() => {
+    if (auth.status === 'authenticated' && auth.user) {
+      const userId = auth.user.id ?? auth.user.userId;
+      if (userId) {
+        Sentry.setUser({ id: String(userId) });
+      }
+    } else if (auth.status === 'anonymous') {
+      Sentry.setUser(null);
+    }
+  }, [auth.status, auth.user]);
 
   useEffect(() => {
     let active = true;

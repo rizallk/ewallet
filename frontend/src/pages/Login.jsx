@@ -119,6 +119,16 @@ export default function Login() {
               {isSubmitting ? 'Loading...' : 'Masuk ke akun'}
             </Button>
 
+            {/* Contoh tombol yang akan memicu error untuk ditangkap Sentry */}
+            {/* <Button
+              type="button"
+              onClick={() => {
+                throw new Error('This is your first error!');
+              }}
+            >
+              Break the world
+            </Button> */}
+
             <p className="pt-2 text-center text-xs text-[#6B7280]">
               Belum memiliki akun?{' '}
               <Link

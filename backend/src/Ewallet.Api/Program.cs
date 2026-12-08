@@ -15,6 +15,8 @@ using Polly.Timeout;
 using Ewallet.Infrastructure.Caching;
 using Ewallet.Application.Abstractions;
 using Microsoft.Extensions.Caching.Distributed;
+using Sentry.Extensibility;
+using Ewallet.Api.Configurations;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -53,7 +55,6 @@ builder.Services.AddHealthChecks()
     name: "sql-server",
     tags: ["ready"]
   );
-
 
 var jwtOption = builder.Configuration
     .GetSection(JwtOptions
@@ -274,6 +275,17 @@ if (builder.Environment.IsDevelopment())
   });
 }
 
+// Sentry Registry (Error Monitoring Service)
+builder.WebHost.UseSentry(options =>
+{
+  options.Dsn = builder.Configuration["Sentry:Dsn"];
+  options.SendDefaultPii = false;
+  options.TracesSampleRate = 0.2;
+  options.MaxRequestBodySize = RequestSize.None;
+  options.SetBeforeSend(SentryScrubber.Scrub);
+  options.Debug = true;
+});
+
 var app = builder.Build();
 
 await app.Services.InitializeDatabaseAsync();
@@ -400,6 +412,7 @@ app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<SentryUserContextMiddleware>();
 
 app.MapHealthChecks("health/live",
   new HealthCheckOptions
@@ -416,6 +429,9 @@ app.MapHealthChecks("health/ready",
 ).AllowAnonymous();
 
 app.MapControllers();
+
+// Testing Sentry
+// SentrySdk.CaptureMessage("Hello Sentry");
 
 app.Run();
 
